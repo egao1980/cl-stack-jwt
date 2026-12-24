@@ -11,7 +11,7 @@
   :in-order-to ((test-op (test-op "cl-stack-jwt/tests"))))
 
 (defsystem "cl-stack-jwt/tests"
-  :depends-on ("cl-stack-jwt" "crypto-backend-ironclad" "rove")
+  :depends-on ("cl-stack-jwt" "crypto-backend-ironclad" (:version "rove" "0.15.1") (:version "rove-fixtures" "0.1.2"))
   :pathname "tests"
   :serial t
   :components ((:file "package")
