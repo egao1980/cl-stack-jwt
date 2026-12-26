@@ -1,9 +1,9 @@
 (defsystem "cl-stack-jwt"
-  :version "0.4.0"
+  :version "0.4.1"
   :description "JWT encode/decode/inspect — HS*/RS256/PS256/ES256/EdDSA via crypto-protocol"
   :author "Nikolai Matiushev"
   :license "MIT"
-  :depends-on ("crypto-protocol" "secrets-protocol" "json-protocol" "json-backend-jzon" "encoding-protocol")
+  :depends-on ("crypto-protocol" "secrets-protocol" (:version "json-protocol" "0.22.0") "encoding-protocol")
   :serial t
   :pathname "src"
   :components ((:file "package")

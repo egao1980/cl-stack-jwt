@@ -5,7 +5,7 @@ PyJWT-shaped JWT encode/decode/inspect.
 - **HS256 / HS384 / HS512** → [`crypto-protocol:hmac`](https://github.com/egao1980/crypto-protocol)
 - **RS256 / PS256 / ES256 / EdDSA** → [`crypto-protocol:sign`](https://github.com/egao1980/crypto-protocol) / `verify`
 
-Package: `cl-stack-jwt` (nick `stack-jwt`). **OCI: 0.4.0.** JSON via `json-protocol` / `json-backend-jzon`; octets via `encoding-protocol`.
+Package: `cl-stack-jwt` (nick `stack-jwt`). **OCI: 0.4.1.** JSON via `json-protocol`; octets via `encoding-protocol`.
 
 Not an HTTP auth helper — bearer get/refresh/401 →
 [`cl-stack-oauth2`](https://github.com/egao1980/cl-stack-oauth2).
