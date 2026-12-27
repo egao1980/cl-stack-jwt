@@ -5,7 +5,7 @@ PyJWT-shaped JWT encode/decode/inspect.
 - **HS256 / HS384 / HS512** → [`crypto-protocol:hmac`](https://github.com/egao1980/crypto-protocol)
 - **RS256 / PS256 / ES256 / EdDSA** → [`crypto-protocol:sign`](https://github.com/egao1980/crypto-protocol) / `verify`
 
-Package: `cl-stack-jwt` (nick `stack-jwt`). **OCI: 0.4.1.** JSON via `json-protocol`; octets via `encoding-protocol`.
+Package: `cl-stack-jwt` (nick `stack-jwt`). **OCI: 0.4.2.** JSON via `json-protocol`; octets via `encoding-protocol`.
 
 Not an HTTP auth helper — bearer get/refresh/401 →
 [`cl-stack-oauth2`](https://github.com/egao1980/cl-stack-oauth2).
@@ -14,7 +14,7 @@ Not an HTTP auth helper — bearer get/refresh/401 →
 
 ```lisp
 (cl-repo:load-system "crypto-backend-ironclad" :version "0.2.0")
-(cl-repo:load-system "cl-stack-jwt" :version "0.4.0")
+(cl-repo:load-system "cl-stack-jwt" :version "0.4.2")
 ```
 
 ## Usage
@@ -35,6 +35,9 @@ Not an HTTP auth helper — bearer get/refresh/401 →
 `exp` (now < exp + leeway), `nbf` (nbf <= now + leeway), then `aud` / `iss` when asked.
 `:verify-exp nil` / `:verify-nbf nil` skip the time checks; `:now` sets the clock.
 Segments must be unpadded base64url; empty HMAC keys are refused.
+A member name that comes twice, in the header, the claims or an object inside them, is
+`jwt-malformed` (0.4.2; RFC 7515 5.2, RFC 7519 4). Before, the last one won. PyJWT still
+accepts such tokens, Nimbus refuses them.
 
 `claims`, `claim`, `header` and `expired-p` verify by default: they need
 `:algorithm` and `:key`. `:verify nil` reads the token unverified.

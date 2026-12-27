@@ -97,17 +97,56 @@
     (jwt-algorithm-mismatch () "algorithm")
     (jwt-malformed () "malformed")))
 
-(defparameter *pending-vectors* '("duplicate-claims")
-  "Needs json-protocol#57 (decode :duplicate-keys :error).")
-
 (deftest validation-vectors
   (let ((vectors (%vectors)))
     (ok (< 20 (length vectors)))
     (dolist (vec vectors)
-      (let ((name (gethash "name" vec)))
-        (if (member name *pending-vectors* :test #'string=)
-            (skip (format nil "~a: json-protocol#57" name))
-            (ok (equal (gethash "expect" vec) (%verdict vec)) name))))))
+      (ok (equal (gethash "expect" vec) (%verdict vec)) (gethash "name" vec)))))
+
+;;; #21: RFC 7515 5.2 and RFC 7519 4, member names are unique.
+
+(defun %signed (key header payload)
+  "HS256 token over the JSON texts HEADER and PAYLOAD as they are."
+  (flet ((b64 (octets)
+           (encoding-protocol:encode octets :encoding :base64url :pad nil)))
+    (let ((input (format nil "~a.~a"
+                         (b64 (encoding-protocol:encode header))
+                         (b64 (encoding-protocol:encode payload)))))
+      (format nil "~a.~a" input
+              (b64 (crypto-protocol:hmac key (encoding-protocol:encode input)
+                                         :algorithm :sha256))))))
+
+(deftest duplicate-member-names
+  (let ((key (encoding-protocol:encode "secret-key-123456"))
+        (header "{\"alg\":\"HS256\"}"))
+    (ok (equal '(("sub" . "a")) (decode :hs256 key (%signed key header "{\"sub\":\"a\"}"))))
+    (loop for (name header payload)
+            in `(("claims" ,header "{\"sub\":\"a\",\"sub\":\"b\"}")
+                 ("the same value" ,header "{\"sub\":\"a\",\"sub\":\"a\"}")
+                 ("one name escaped" ,header "{\"exp\":1,\"\\u0065xp\":99999999999}")
+                 ("inside a claim" ,header "{\"act\":{\"sub\":\"a\",\"sub\":\"b\"}}")
+                 ("inside a list" ,header "{\"l\":[{\"a\":1,\"a\":2}]}")
+                 ("header" "{\"alg\":\"none\",\"alg\":\"HS256\"}" "{}")
+                 ("header, alg first" "{\"alg\":\"HS256\",\"alg\":\"none\"}" "{}"))
+          for token = (%signed key header payload)
+          do (testing name
+               (ok (signals (decode :hs256 key token) 'jwt-malformed))
+               (ok (signals (inspect-token token) 'jwt-malformed))))
+    (testing "a binding of the json-protocol default changes nothing"
+      (let ((json-protocol:*json-duplicate-keys* :last))
+        (ok (signals (decode :hs256 key (%signed key header "{\"sub\":1,\"sub\":2}"))
+                     'jwt-malformed))))
+    (testing "the cause names the member"
+      (handler-case (decode :hs256 key (%signed key header "{\"sub\":1,\"sub\":2}"))
+        (jwt-malformed (e)
+          (ok (search "repeats a member name" (princ-to-string e)))
+          (ok (equal "sub" (json-protocol:json-duplicate-name-error-name
+                            (jwt-error-cause e)))))
+        (:no-error (&rest values)
+          (declare (ignore values))
+          (fail "accepted"))))
+    (testing "ENCODE never writes a name twice"
+      (ok (equal 1 (length (decode :hs256 key (encode :hs256 key '(("a" . 1) ("a" . 2))))))))))
 
 (deftest decode-checks-exp-and-nbf
   (let* ((key (encoding-protocol:encode "secret-key-123456"))

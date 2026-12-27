@@ -77,11 +77,16 @@
     (t value)))
 
 (defun %json-object (octets what)
-  "OCTETS (UTF-8 JSON) → alist; WHAT names the segment in errors."
+  "OCTETS (UTF-8 JSON) → alist; WHAT names the segment in errors. A repeated
+member name is refused at any depth (RFC 7515 5.2, RFC 7519 4)."
   (let ((value (handler-case
-                   (json-protocol:decode (encoding-protocol:decode octets :strict t))
+                   (json-protocol:decode (encoding-protocol:decode octets :strict t)
+                                         :duplicate-keys :error)
                  (encoding-protocol:encoding-error (e)
                    (error 'jwt-malformed :message (format nil "~a is not UTF-8" what) :cause e))
+                 (json-protocol:json-duplicate-name-error (e)
+                   (error 'jwt-malformed :message (format nil "~a repeats a member name" what)
+                                         :cause e))
                  (json-protocol:json-error (e)
                    (error 'jwt-malformed :message (format nil "~a is not JSON" what) :cause e)))))
     (unless (hash-table-p value)
